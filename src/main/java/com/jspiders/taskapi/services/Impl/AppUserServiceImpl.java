@@ -1,0 +1,156 @@
+package com.jspiders.taskapi.services.Impl;
+
+import com.jspiders.taskapi.data.users.AppUser;
+import com.jspiders.taskapi.data.users.AppUserDTO;
+import com.jspiders.taskapi.data.users.CreateUserRequest;
+import com.jspiders.taskapi.data.users.CreateUserResponse;
+import com.jspiders.taskapi.error.InvalidEmailException;
+import com.jspiders.taskapi.error.InvalidNameException;
+import com.jspiders.taskapi.services.AppUserService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+//@Component
+@Service
+@Slf4j
+public class AppUserServiceImpl implements AppUserService
+{
+    private static Map<Long, AppUser> userDb = new HashMap<>();
+    @Override
+    public ResponseEntity<CreateUserResponse> createUser(CreateUserRequest createUserRequest)
+    {
+        log.info("inside createUser() {}",createUserRequest);
+        //logics
+
+//        int x = 10 / 0;
+
+        //save data to database
+        Long userId = saveUser(createUserRequest);
+
+        CreateUserResponse response = new CreateUserResponse();
+        response.setMessage("User Created");
+        response.setUserId(userId);
+//        CreateUserResponse response = new CreateUserResponse();
+//        response.setMessage("User created");
+//        response.setUserId(0l);
+
+        log.info("inside createUser() : User created");
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
+    }
+
+    @Override
+    public ResponseEntity<String> updateUser() {
+        System.out.println("this is AppUserServiceImpl --> updateUser()");
+
+        //logics
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body("User updated");
+    }
+
+    @Override
+    public ResponseEntity<String> deleteUser(String email, String mobile, String password)
+    {
+        System.out.println("this is AppUserServiceImpl --> deleteUser()");
+
+        //logics
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body("User deleted");
+    }
+
+    @Override
+    public ResponseEntity<List<AppUser>> getAllUsers()
+    {
+        log.info("getAllUsers()");
+
+        // database ops (GET ALL USERS FROM DB)
+        Collection<AppUser> values = userDb.values();
+        List<AppUser> users = new ArrayList<>(values);
+
+        // Business logics(Remove Password data from response)
+
+        // build the response
+
+        // return the response
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(users);
+    }
+
+    @Override
+    public ResponseEntity<AppUserDTO> getUserById(Long userId)
+    {
+        log.info("getUserById()");
+
+        //logics
+
+
+        // perform Db operations
+        AppUser appUser = userDb.get(userId);
+
+        // builud response object
+        AppUserDTO response = new AppUserDTO();
+        response.setName(appUser.getName());
+        response.setUserId(appUser.getUserId());
+        response.setMobile(appUser.getMobile());
+        response.setActive(appUser.isActive());
+        response.setEmail(appUser.getEmail());
+
+        // return reponse objecy
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(response);
+    }
+
+    private void validateName(CreateUserRequest createUserRequest)
+    {
+        //Validation
+        if(createUserRequest.getName() != null && createUserRequest.getName().length()<3)
+        {
+//            IllegalArgumentException ex = new IllegalArgumentException();
+//            throw ex;
+
+            InvalidNameException ex = new InvalidNameException("Invalid Name");
+            throw ex;
+        }
+    }
+
+    private void validateEmail(CreateUserRequest createUserRequest)
+    {
+        //Validation
+        if(createUserRequest.getEmail() != null && createUserRequest.getEmail().length()<8)
+        {
+//            IllegalArgumentException ex = new IllegalArgumentException();
+//            throw ex;
+
+            InvalidEmailException ex = new InvalidEmailException("Invalid Name");
+            throw ex;
+        }
+    }
+
+    private Long saveUser(CreateUserRequest createUserRequest){
+        AppUser appUser = new AppUser(); // Create a row/record.
+
+        appUser.setName(createUserRequest.getName());
+        appUser.setEmail(createUserRequest.getEmail());
+        appUser.setMobile(createUserRequest.getMobile());
+        appUser.setPassword(createUserRequest.getPassword());
+
+        Random random = new Random();
+        Long userId = random.nextLong();
+
+        appUser.setUserId(userId);
+        appUser.setActive(true);
+
+        userDb.put(userId, appUser);
+        return userId;
+    }
+}
